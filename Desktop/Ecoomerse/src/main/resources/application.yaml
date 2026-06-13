@@ -1,0 +1,37 @@
+spring:
+  application:
+    name: ecommerce # Nombre de la aplicación
+
+  datasource:
+    url: jdbc:mysql://localhost:3306/ecommerce
+    username: root
+    password: 
+    driver-class-name: com.mysql.cj.jdbc.Driver # Driver mysql
+
+  jpa: # Configuración de JPA/Hibernate (ORM)
+    database-platform: org.hibernate.dialect.MySQLDialect # Dialecto para MySQL: traduce SQL a sintaxis MySQL
+    hibernate: # Subconfig de Hibernate
+      ddl-auto: none # Crear/Actualizar tablas automaticamente
+    show-sql: true # Mostrar SQL generado en los logs
+    properties: # Propiedades extras de hibernate
+      hibernate:
+        format-sql: true # Formate SQL en los log para mayor legibilidad  
+
+# Configuracion del puerto
+server:
+  port: 9090
+  servlet:
+    context-path: /api/v1/ecommerce # Context path para toda la aplicación
+
+logging: # sección de logs
+  level: # niveles de logs
+    org.springframework.web: DEBUG # Logs detallados para web
+    org.springframework.jdbc.core.JdbcTemplate: DEBUG # Muestra queries SQL
+    org.springframework.jdbc.core.StatementCreatorUtils: TRACE # Ver los valores de lo parametros de las consultas  
+
+security:
+  jwt:
+    # Clave secreta que se genera con openssl rand -base64 32
+    secret-key: LBvZ2kmkZ1Yh+F/I2bZajKE1Rq4/pm8SIk/T/RqGxhc=
+    # Expiracion expresada en ms (10 min)
+    token-expiration: 600000

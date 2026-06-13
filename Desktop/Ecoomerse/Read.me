@@ -1,0 +1,151 @@
+Markdown
+Guía Completa de Pruebas en Postman
+
+Este documento contiene la guía paso a paso y los ejemplos exactos para probar el CRUD completo del catálogo de productos y de la lista de deseos (Wishlist) utilizando **Postman**.
+
+
+El proyecto utiliza un interceptor personalizado (`RequiresRolesInterceptor`) que evalúa el rol del usuario antes de permitir el acceso a los endpoints. Para simular la sesión en Postman, debes incluir el encabezado `X-Rol-Id` en la pestaña **Headers** de cada petición.
+
+### IDs de Roles (`RolEnum`):
+* **ADMIN:** `1` (Gestión del catálogo)
+* **CLIENTE:** `2` (Visualización de productos y control de su Wishlist)
+
+
+
+## 📦 1. Módulo de Productos (`/api/products`)
+
+### 🔹 Crear Producto (Solo ADMIN)
+* **Método:** `POST`
+* **URL:** `http://localhost:9090/api/v1/ecommerce/products`
+* **Headers:**
+    * `X-Rol-Id`: `1`
+    * `Content-Type`: `application/json`
+* **Body (`raw` -> `JSON`):**
+```json
+{
+  "name": "Teclado Mecánico",
+  "description": "Teclado ergonómico RGB con switches silenciosos",
+  "price": 250000.00,
+  "stock": 15
+}
+🔹 Listar Catálogo (Solo CLIENTE)
+Método: GET
+
+URL: http://localhost:9090/api/v1/ecommerce/products
+
+Headers:
+
+X-Rol-Id: 2
+
+🔹 Actualizar Producto (Solo ADMIN)
+Método: PUT
+
+URL: http://localhost:9090/api/v1/ecommerce/products/1 (Reemplaza 1 por el ID del producto a editar)
+
+Headers:
+
+X-Rol-Id: 1
+
+Content-Type: application/json
+
+Body (raw -> JSON):
+
+JSON
+{
+  "name": "Teclado MecánicoPRO",
+  "description": "Versión mejorada con switches e inalámbrico",
+  "price": 290000.00,
+  "stock": 12
+}
+🔹 Eliminar Producto del Catálogo (Solo ADMIN)
+Método: DELETE
+
+URL: http://localhost:8080/api/products/1 (Reemplaza 1 por el ID del producto a borrar)
+
+Headers:
+
+X-Rol-Id: 1
+
+🛒 2. Módulo de Lista de Deseos (/wishlist)
+Todos los endpoints de este módulo requieren de manera obligatoria el rol de CLIENTE (X-Rol-Id: 2).
+
+🔹 Agregar Producto a la Lista
+Si el producto ya existe en la lista del usuario, el sistema sumará automáticamente la cantidad enviada y registrará la acción UPDATED en el historial; de lo contrario, creará el registro con la acción ADDED.
+
+Método: POST
+
+URL: http://localhost:9090/api/v1/ecommerce/user/1 (Donde 1 es el ID del Usuario)
+
+Headers:
+
+X-Rol-Id: 2
+
+
+Body (raw -> JSON):
+
+JSON
+{
+  "productId": 1,
+  "quantity": 3
+}
+🔹 Obtener Lista de Deseos (Con Validación de Stock)
+Retorna todos los deseos del cliente. Si algún producto se quedó sin existencias en el catálogo general, el JSON responderá con "inStock": false junto con el mensaje de alerta requerido por la prueba de Carvajal.
+
+Método: GET
+
+URL: http://localhost:9090/api/v1/ecommerce/wishlist/user/1 (Donde 1 es el ID del Usuario)
+
+Headers:
+
+X-Rol-Id: 2
+
+🔹 Actualizar Cantidad de un Ítem de la Lista
+Permite al cliente modificar directamente el volumen de unidades que desea de un artículo en su lista.
+
+Método: PUT (Nota: Asegúrate de tener expuesto este @PutMapping en tu controlador de Wishlist)
+
+URL: http://localhost:9090/api/v1/ecommerce/wishlist/1/user/1 (Donde el primer 1 es el ID del ítem de la wishlist y el segundo es el ID del Usuario)
+
+Headers:
+
+X-Rol-Id: 2
+
+Content-Type: application/json
+
+Body (raw -> JSON):
+
+JSON
+{
+  "quantity": 5
+}
+🔹 Eliminar un Producto de la Lista de Deseos
+Saca el artículo de la lista de deseos del usuario y guarda de manera automática un registro inmutable con la acción REMOVED en la tabla de historial (WishlistHistory).
+
+Método: DELETE
+
+URL: http://localhost:9090/api/v1/ecommerce/wishlist/1/user/1 (Donde el primer 1 es el ID numérico de la fila de la wishlist a borrar y el segundo es el ID del Usuario)
+
+Headers:
+
+X-Rol-Id: 2
+
+🧪 Casos de Prueba Clave para Demostrar al Evaluador
+Validación de Alerta de Falta de Stock:
+
+Actualiza el stock de un producto a 0 usando el endpoint de actualización (PUT /api/products/{id}).
+
+Consulta la lista de deseos del cliente (GET /wishlist/user/{userId}).
+
+Resultado esperado: La propiedad inStock debe ser false y el campo message mostrará la advertencia: "Alerta: El producto '...' ya no se encuentra en stock."
+
+Verificación del Histórico Auditable:
+
+Realiza operaciones de agregado, actualización o borrado en la lista de deseos.
+
+Consulta la tabla WishlistHistory (o usa el endpoint de historial si lo tienes mapeado). Verificará que cada acción (ADDED, UPDATED, REMOVED) tenga registrada su fecha, hora exacta (LocalDateTime) y cantidad correspondiente.
+
+Verificación del Interceptor de Seguridad:
+
+Intenta enviar una petición para crear un producto (POST /api/products) utilizando el header X-Rol-Id: 2 (Cliente).
+
+Resultado esperado: Recibirás un código de estado 401 Unauthorized junto al mensaje: {"error": "No tienes permisos para realizar esta acción"}.
